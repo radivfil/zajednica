@@ -11,6 +11,13 @@ import tailwindcss from '@tailwindcss/vite';
 const site = process.env.SITE || 'https://zsugds.hr';
 const base = process.env.BASE || '/';
 
+/**
+ * Odredišta preusmjeravanja moraju sadržavati BASE (npr. /zajednica na GitHub Pages).
+ * @param {Record<string, string>} map
+ */
+const withBase = (map) =>
+  Object.fromEntries(Object.entries(map).map(([from, to]) => [from, `${base.replace(/\/$/, '')}${to}`]));
+
 export default defineConfig({
   site,
   base,
@@ -22,7 +29,7 @@ export default defineConfig({
    * Preusmjeravanja sa starih adresa zsugds.hr (indeksirane podstranice) na nove rute.
    * Statički se generiraju kao HTML preusmjeravanja (rade na GitHub i Cloudflare Pages).
    */
-  redirects: {
+  redirects: withBase({
     '/zajednica-sportskih-udruga-grada-dugog-sela/': '/o-zajednici/',
     '/nk-dugo-selo/': '/klubovi/nk-dugo-selo/',
     '/muski-rukometni-klub-dugo-selo/': '/klubovi/muski-rukometni-klub-dugo-selo/',
@@ -35,7 +42,7 @@ export default defineConfig({
     '/biciklisticki-klub-dugo-selo/': '/klubovi/biciklisticki-klub-dugo-selo/',
     '/srd-dugo-selo-rugvica/': '/klubovi/srd-dugo-selo-rugvica/',
     '/auto-klub-dugo-selo/': '/klubovi/auto-klub-dugo-selo/',
-  },
+  }),
   i18n: {
     // Hrvatski je zadani jezik bez prefiksa; engleske rute idu pod /en/ (vidi src/i18n/).
     defaultLocale: 'hr',

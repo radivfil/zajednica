@@ -51,6 +51,7 @@ for (const f of files) {
       continue;
     }
     if (!val.startsWith('/')) continue;
+    if (BASE && !val.startsWith(BASE + '/')) { console.log(`✗ ${rel}: ${attr}="${val}" → nedostaje BASE (${BASE})`); broken++; continue; }
     const target = await resolve(val);
     if (!target) { console.log(`✗ ${rel}: ${attr}="${val}" → nema datoteke`); broken++; continue; }
     const hash = val.split('#')[1];

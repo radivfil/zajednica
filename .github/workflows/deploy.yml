@@ -5,7 +5,7 @@ name: Build & Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/dugo-selo-sports-portal-zm576k]
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
@@ -35,10 +35,12 @@ jobs:
       - name: Izgradnja
         run: npm run build
         env:
-          # Vlastita domena: postavite repo varijablu SITE=https://zsugds.hr i ostavite BASE praznim.
-          # Bez domene: SITE=https://<korisnik>.github.io, BASE=/zajednica
-          SITE: ${{ vars.SITE || 'https://zsugds.hr' }}
-          BASE: ${{ vars.BASE || '/' }}
+          # Zadano: pregledna verzija na https://<korisnik>.github.io/zajednica/ (noindex).
+          # Za produkciju na vlastitoj domeni postavite repo varijable (Settings → Variables → Actions):
+          #   SITE=https://zsugds.hr  BASE=/  PUBLIC_PREVIEW=false
+          SITE: ${{ vars.SITE || format('https://{0}.github.io', github.repository_owner) }}
+          BASE: ${{ vars.BASE || format('/{0}', github.event.repository.name) }}
+          PUBLIC_PREVIEW: ${{ vars.PUBLIC_PREVIEW || 'true' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -25,6 +25,8 @@ interface Props {
 const { title, description, ogImage = '/og/default.jpg', ogType = 'website', jsonLd, noindex = false } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// Pregledna verzija (npr. github.io) se ne indeksira, da ne konkurira pravoj domeni.
+const preview = import.meta.env.PUBLIC_PREVIEW === 'true';
 const fullTitle = title.includes(site.shortName) ? title : `${title} | ${site.shortName}`;
 const og = absoluteUrl(ogImage, Astro.site);
 
@@ -61,7 +63,7 @@ const ld = [orgLd, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {(noindex || preview) && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0b1324" />
     <link rel="preload" href={soraLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
