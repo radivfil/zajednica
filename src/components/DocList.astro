@@ -1,0 +1,33 @@
+---
+/** Popis dokumenata za preuzimanje (statut, izvješća, kriteriji…). */
+import type { CollectionEntry } from 'astro:content';
+import { url } from '@/lib/url';
+
+interface Props { docs: CollectionEntry<'documents'>[] }
+const { docs } = Astro.props;
+const CAT: Record<string, string> = { statut: 'Statut', izvjesce: 'Izvješće', kriteriji: 'Kriteriji', zapisnik: 'Zapisnik', ostalo: 'Dokument' };
+const ext = (f: string) => (f.split('.').pop() ?? '').toUpperCase();
+---
+{
+  docs.length === 0 ? (
+    <div class="empty">
+      <p class="font-semibold text-ink-900">Dokumenti se pripremaju za objavu.</p>
+      <p class="max-w-md text-sm">Statut, financijska izvješća i kriteriji financiranja bit će dostupni za preuzimanje na ovom mjestu.</p>
+    </div>
+  ) : (
+    <ul class="grid gap-3 sm:grid-cols-2">
+      {docs.map((d) => (
+        <li>
+          <a href={url(d.data.file)} download class="card card-hover flex min-h-16 items-center gap-4 p-4">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-[0.6875rem] font-bold text-accent-ink">{ext(d.data.file)}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-semibold text-ink-900">{d.data.title}</span>
+              <span class="block text-sm text-muted">{CAT[d.data.category]}{d.data.year && ` · ${d.data.year}.`}</span>
+            </span>
+            <svg class="h-5 w-5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

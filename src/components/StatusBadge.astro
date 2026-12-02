@@ -1,0 +1,11 @@
+---
+import { STATUS_LABELS, type ClubStatus } from '@/lib/clubs';
+interface Props { status: ClubStatus }
+const { status } = Astro.props;
+---
+<span class:list={['badge', `badge-${status}`]}>
+  {status === 'web' && <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9Z" /></svg>}
+  {status === 'portal' && <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 9h16" /></svg>}
+  {status === 'soon' && <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" stroke-linecap="round" /></svg>}
+  {STATUS_LABELS[status]}
+</span>

@@ -1,0 +1,210 @@
+# Decap CMS — vidi README.md, odjeljak "Uređivač sadržaja (CMS)".
+backend:
+  name: github
+  repo: radivfil/zajednica
+  branch: main
+  # Za Cloudflare Pages / GitHub Pages potreban je OAuth posrednik (npr. Cloudflare Worker "decap-proxy"):
+  # base_url: https://decap-oauth.<vaš-račun>.workers.dev
+  commit_messages:
+    create: 'Sadržaj: novo {{collection}} "{{slug}}"'
+    update: 'Sadržaj: ažurirano {{collection}} "{{slug}}"'
+    delete: 'Sadržaj: obrisano {{collection}} "{{slug}}"'
+
+# Lokalno testiranje: `npx decap-server` + `npm run dev`, zatim /admin/
+local_backend: true
+
+locale: hr
+media_folder: public/images/uploads
+public_folder: /images/uploads
+site_url: https://zsugds.hr
+publish_mode: editorial_workflow
+
+collections:
+  - name: news
+    label: Vijesti
+    label_singular: Vijest
+    folder: src/content/news
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{date | date("DD.MM.YYYY.")}} · {{title}}'
+    sortable_fields: [date, title]
+    fields:
+      - { label: Naslov, name: title, widget: string }
+      - { label: Klub, name: club, widget: relation, collection: clubs, file: clubs, search_fields: ['clubs.*.shortName'], value_field: 'clubs.*.slug', display_fields: ['clubs.*.shortName'], required: false, hint: 'Prazno = vijest Zajednice' }
+      - { label: Datum, name: date, widget: datetime, date_format: 'DD.MM.YYYY.', time_format: false, format: 'YYYY-MM-DD' }
+      - { label: Slika, name: image, widget: image, required: false }
+      - { label: Opis slike, name: imageAlt, widget: string, required: false, hint: 'Obavezno ako postoji slika (pristupačnost)' }
+      - { label: Sažetak, name: summary, widget: text, required: false, hint: 'Do 200 znakova' }
+      - { label: Tekst, name: body, widget: markdown }
+      - { label: Skica (ne objavljuj), name: draft, widget: boolean, default: false }
+
+  - name: events
+    label: Događanja
+    label_singular: Događanje
+    folder: src/content/events
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    fields:
+      - { label: Naziv, name: title, widget: string }
+      - { label: Vrsta, name: type, widget: select, options: [{ label: Utakmica, value: utakmica }, { label: Natjecanje, value: natjecanje }, { label: Događanje, value: dogadanje }], default: dogadanje }
+      - { label: Početak, name: date, widget: datetime }
+      - { label: Završetak, name: endDate, widget: datetime, required: false }
+      - { label: Lokacija, name: location, widget: string, required: false }
+      - { label: Klub, name: club, widget: relation, collection: clubs, file: clubs, search_fields: ['clubs.*.shortName'], value_field: 'clubs.*.slug', display_fields: ['clubs.*.shortName'], required: false }
+      - { label: Natjecanje / liga, name: competition, widget: string, required: false }
+      - { label: Poveznica, name: url, widget: string, required: false }
+      - { label: Izvor, name: source, widget: hidden, default: manual }
+
+  - name: calls
+    label: Javni pozivi
+    label_singular: Javni poziv
+    folder: src/content/calls
+    create: true
+    slug: '{{year}}-{{slug}}'
+    fields:
+      - { label: Naslov, name: title, widget: string }
+      - { label: Objavljeno, name: published, widget: datetime, time_format: false, format: 'YYYY-MM-DD' }
+      - { label: Rok za prijavu, name: deadline, widget: datetime, time_format: false, format: 'YYYY-MM-DD', required: false }
+      - { label: Sažetak, name: summary, widget: text, required: false }
+      - label: Prilozi
+        name: attachments
+        widget: list
+        required: false
+        fields:
+          - { label: Naziv, name: title, widget: string }
+          - { label: Datoteka, name: file, widget: file, media_folder: /public/docs, public_folder: /docs }
+      - { label: Tekst poziva, name: body, widget: markdown }
+
+  - name: documents
+    label: Dokumenti
+    label_singular: Dokument
+    folder: src/content/documents
+    extension: json
+    format: json
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Naziv, name: title, widget: string }
+      - { label: Vrsta, name: category, widget: select, options: [{ label: Statut, value: statut }, { label: Izvješće, value: izvjesce }, { label: Kriteriji, value: kriteriji }, { label: Zapisnik, value: zapisnik }, { label: Ostalo, value: ostalo }] }
+      - { label: Godina, name: year, widget: number, value_type: int, required: false }
+      - { label: Datoteka, name: file, widget: file, media_folder: /public/docs, public_folder: /docs }
+
+  - name: clubs
+    label: Klubovi
+    files:
+      - name: clubs
+        label: Svi klubovi
+        file: src/data/clubs.json
+        format: json
+        fields:
+          - label: Klubovi
+            name: clubs
+            widget: list
+            summary: '{{fields.shortName}} · {{fields.sport}}'
+            fields:
+              - { label: Slug (adresa, ne mijenjati), name: slug, widget: string }
+              - { label: Puni naziv, name: name, widget: string }
+              - { label: Kratki naziv, name: shortName, widget: string }
+              - { label: Sport, name: sport, widget: string }
+              - { label: Kategorija, name: category, widget: select, options: [{ label: Momčadski, value: momcadski }, { label: Borilački, value: borilacki }, { label: Individualni, value: individualni }, { label: Ostalo, value: ostalo }] }
+              - { label: Godina osnutka, name: founded, widget: number, value_type: int, required: false }
+              - { label: Opis kluba, name: description, widget: text, required: false }
+              - { label: Adresa, name: address, widget: string, required: false }
+              - { label: OIB, name: oib, widget: string, required: false }
+              - label: Kontakt
+                name: contact
+                widget: object
+                fields:
+                  - { label: Predsjednik, name: president, widget: string, required: false }
+                  - { label: Tajnik, name: secretary, widget: string, required: false }
+                  - { label: Kontakt osoba, name: contactPerson, widget: string, required: false }
+                  - { label: E-mail, name: email, widget: string, required: false }
+                  - { label: Telefon, name: phone, widget: string, required: false }
+              - { label: Web stranica, name: website, widget: string, required: false }
+              - { label: Ima web stranicu, name: hasWebsite, widget: boolean, default: false }
+              - { label: Boja kluba (#hex), name: color, widget: string, required: false }
+              - label: Feed vijesti
+                name: feed
+                widget: object
+                required: false
+                fields:
+                  - { label: Vrsta, name: type, widget: select, options: [rss, wordpress] }
+                  - { label: URL, name: url, widget: string }
+              - label: Treninzi
+                name: trainings
+                widget: list
+                summary: '{{fields.day}} {{fields.start}} · {{fields.group}}'
+                fields:
+                  - { label: Dan, name: day, widget: select, options: [ponedjeljak, utorak, srijeda, četvrtak, petak, subota, nedjelja] }
+                  - { label: Početak (HH:MM), name: start, widget: string, pattern: ['^\d{2}:\d{2}$', 'Format HH:MM'] }
+                  - { label: Kraj (HH:MM), name: end, widget: string, required: false }
+                  - { label: Dvorana / teren, name: venue, widget: string }
+                  - { label: Skupina, name: group, widget: string }
+              - label: Treneri
+                name: coaches
+                widget: list
+                required: false
+                fields:
+                  - { label: Ime i prezime, name: name, widget: string }
+                  - { label: Uloga, name: role, widget: string, required: false }
+              - label: Rezultati
+                name: results
+                widget: list
+                required: false
+                fields:
+                  - { label: Datum, name: date, widget: string }
+                  - { label: Natjecanje, name: competition, widget: string }
+                  - { label: Utakmica, name: match, widget: string }
+                  - { label: Rezultat, name: score, widget: string }
+              - label: Sponzori
+                name: sponsors
+                widget: list
+                required: false
+                fields:
+                  - { label: Naziv, name: name, widget: string }
+                  - { label: Web, name: url, widget: string, required: false }
+                  - { label: Logo, name: logo, widget: image, required: false }
+              - label: Galerija
+                name: gallery
+                widget: list
+                required: false
+                fields:
+                  - { label: Slika, name: src, widget: image }
+                  - { label: Opis slike, name: alt, widget: string }
+              - label: Društvene mreže
+                name: social
+                widget: object
+                fields:
+                  - { label: Facebook, name: facebook, widget: string, required: false }
+                  - { label: Instagram, name: instagram, widget: string, required: false }
+              - { label: Grb (generira npm run assets), name: crest, widget: hidden }
+              - { label: crestWebp, name: crestWebp, widget: hidden }
+              - { label: crestIsPlaceholder, name: crestIsPlaceholder, widget: hidden }
+              - { label: monogram, name: monogram, widget: hidden }
+              - { label: sourceUrl, name: sourceUrl, widget: hidden }
+              - { label: verified, name: verified, widget: hidden }
+
+  - name: settings
+    label: Postavke
+    files:
+      - name: site
+        label: Podaci o Zajednici
+        file: src/data/site.json
+        format: json
+        fields:
+          - { label: Naziv, name: name, widget: string }
+          - { label: Kratica, name: shortName, widget: string }
+          - { label: OIB, name: oib, widget: string }
+          - { label: E-mail, name: email, widget: string, required: false }
+          - { label: Telefon, name: phone, widget: string, required: false }
+          - { label: IBAN, name: iban, widget: string, required: false }
+          - { label: Misija, name: mission, widget: text, required: false }
+          - { label: Predsjednik, name: president, widget: string, required: false }
+          - { label: Tajnik, name: secretary, widget: string, required: false }
+          - label: Izvršni odbor
+            name: board
+            widget: list
+            required: false
+            fields:
+              - { label: Ime i prezime, name: name, widget: string }
+              - { label: Uloga, name: role, widget: string, required: false }

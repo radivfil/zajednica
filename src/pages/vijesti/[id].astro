@@ -1,0 +1,44 @@
+---
+/** Stranica ručno unesene vijesti (src/content/news). Vanjske vijesti vode na izvor. */
+import { render } from 'astro:content';
+import { getEntries } from '@/lib/content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ClubCrest from '@/components/ClubCrest.astro';
+import { getClubMap } from '@/lib/clubs';
+import { fmtDate } from '@/lib/format';
+import { absoluteUrl, url } from '@/lib/url';
+import site from '@/data/site.json';
+
+export async function getStaticPaths() {
+  const items = await getEntries('news', ({ data }) => !data.draft);
+  return items.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const club = entry.data.club ? (await getClubMap()).get(entry.data.club) : undefined;
+const description = entry.data.summary ?? `${entry.data.title}: vijest ${club ? `kluba ${club.shortName}` : 'Zajednice'} iz Dugog Sela.`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: entry.data.title,
+  datePublished: entry.data.date.toISOString(),
+  image: entry.data.image ? absoluteUrl(entry.data.image, Astro.site) : undefined,
+  author: { '@type': 'SportsOrganization', name: club?.name ?? site.name },
+  publisher: { '@type': 'SportsOrganization', name: site.name },
+};
+---
+<BaseLayout title={entry.data.title} description={description.slice(0, 160)} ogType="article" ogImage={entry.data.image ?? (club ? `/og/${club.slug}.jpg` : undefined)} jsonLd={ld}>
+  <article class="container-x max-w-3xl py-12 sm:py-16">
+    <a href={url('/vijesti/')} class="inline-flex min-h-11 items-center text-sm font-semibold text-info hover:underline">← Sve vijesti</a>
+    <div class="mt-6 flex items-center gap-3 text-sm text-muted">
+      {club && <ClubCrest club={club} size={64} class="w-10 !rounded-lg" />}
+      <span>
+        {club ? <a href={url(`/klubovi/${club.slug}/`)} class="font-semibold text-ink-900 hover:underline">{club.shortName}</a> : <span class="font-semibold text-ink-900">ZŠUGDS</span>}
+        <span aria-hidden="true"> · </span><time datetime={entry.data.date.toISOString()}>{fmtDate(entry.data.date)}</time>
+      </span>
+    </div>
+    <h1 class="mt-4 font-display text-[clamp(1.75rem,1.3rem+2vw,2.75rem)] leading-tight font-extrabold">{entry.data.title}</h1>
+    {entry.data.image && <img src={url(entry.data.image)} alt={entry.data.imageAlt ?? ''} width="1200" height="675" class="mt-8 aspect-video w-full rounded-2xl object-cover" />}
+    <div class="prose-club mt-8"><Content /></div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,33 @@
+{
+  "name": "Zajednica športskih udruga Grada Dugog Sela",
+  "shortName": "ZŠUGDS",
+  "url": "https://zsugds.hr",
+  "oib": "66727639339",
+  "founded": "1998-01-15",
+  "address": {
+    "street": "Ulica Đure Dubenika 2",
+    "postalCode": "10370",
+    "city": "Dugo Selo",
+    "country": "HR"
+  },
+  "geo": {
+    "lat": null,
+    "lng": null
+  },
+  "email": "",
+  "phone": "",
+  "iban": "",
+  "mission": "",
+  "president": "Zvonko Kaleb",
+  "secretary": "Franjo Končić",
+  "board": [],
+  "studio": {
+    "name": "[NAZIV STUDIJA]",
+    "url": "",
+    "email": ""
+  },
+  "links": {
+    "city": "https://www.dugoselo.hr/"
+  },
+  "plausibleDomain": ""
+}

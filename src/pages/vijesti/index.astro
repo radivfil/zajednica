@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import NewsList from '@/components/NewsList.astro';
+import { getClubMap } from '@/lib/clubs';
+import { getAllNews } from '@/lib/news';
+
+const clubMap = await getClubMap();
+const news = await getAllNews();
+---
+<BaseLayout title="Vijesti sportskih klubova Dugog Sela" description="Najnovije vijesti svih sportskih klubova iz Dugog Sela na jednom mjestu: rezultati, upisi, natjecanja i događanja.">
+  <PageHero eyebrow="Vijesti" title="Vijesti iz klubova" lead="Vijesti s web stranica klubova prikupljaju se automatski, a klubovi bez stranice objavljuju ih preko Zajednice." />
+  <section class="section !pt-10" aria-label="Popis vijesti">
+    <div class="container-x"><NewsList items={news} clubMap={clubMap} id="all" /></div>
+  </section>
+</BaseLayout>

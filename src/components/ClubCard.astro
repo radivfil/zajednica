@@ -1,0 +1,24 @@
+---
+/** Kartica kluba: grb, naziv, sport, oznaka statusa. Cijela kartica je jedna poveznica. */
+import ClubCrest from './ClubCrest.astro';
+import StatusBadge from './StatusBadge.astro';
+import { clubStatus, searchKey, type Club } from '@/lib/clubs';
+import { url } from '@/lib/url';
+
+interface Props { club: Club; headingLevel?: 'h2' | 'h3' }
+const { club, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+---
+<li data-club data-category={club.category} data-search={searchKey(club)} class="list-none">
+  <a
+    href={url(`/klubovi/${club.slug}/`)}
+    class="card card-hover group flex h-full items-center gap-4 p-4 sm:flex-col sm:items-start sm:gap-5 sm:p-5"
+  >
+    <ClubCrest club={club} size={160} class="w-18 shrink-0 sm:aspect-[16/9] sm:w-full" />
+    <div class="min-w-0 flex-1">
+      <H class="font-display text-base leading-snug font-semibold text-ink-900 sm:text-[1.0625rem]">{club.shortName}</H>
+      <p class="mt-0.5 text-sm text-muted">{club.sport}</p>
+      <div class="mt-3"><StatusBadge status={clubStatus(club)} /></div>
+    </div>
+  </a>
+</li>

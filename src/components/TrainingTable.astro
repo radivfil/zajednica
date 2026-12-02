@@ -1,0 +1,46 @@
+---
+/**
+ * Tablica rasporeda treninga (dan, sat, dvorana, skupina).
+ * Na mobitelu se redovi slažu u kartice radi čitljivosti.
+ */
+import type { Club } from '@/lib/clubs';
+import { DAYS } from '@/lib/format';
+
+interface Props { trainings: Club['trainings']; enrollHref: string }
+const { trainings, enrollHref } = Astro.props;
+const rows = [...trainings].sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || a.start.localeCompare(b.start));
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+---
+{
+  rows.length === 0 ? (
+    <div class="empty !items-start !text-left">
+      <p class="font-semibold text-ink-900">Raspored treninga još nije objavljen.</p>
+      <p class="text-sm">Za termine i upis javite se izravno klubu. Odgovor obično stiže u nekoliko dana.</p>
+      <a href={enrollHref} class="btn btn-dark mt-3">Pošalji upit klubu</a>
+    </div>
+  ) : (
+    <div class="overflow-hidden rounded-[var(--radius-card)] border border-line">
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">Raspored treninga po danima</caption>
+        <thead class="hidden bg-mist text-xs tracking-wide text-muted uppercase sm:table-header-group">
+          <tr>
+            <th scope="col" class="px-4 py-3 font-semibold">Dan</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Vrijeme</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Skupina</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Dvorana / teren</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+          {rows.map((r) => (
+            <tr class="grid grid-cols-2 gap-x-4 gap-y-1 p-4 sm:table-row sm:p-0">
+              <th scope="row" class="font-semibold sm:px-4 sm:py-3">{cap(r.day)}</th>
+              <td class="text-right tabular-nums sm:px-4 sm:py-3 sm:text-left">{r.start}{r.end && `–${r.end}`}</td>
+              <td class="text-muted sm:px-4 sm:py-3 sm:text-ink-900">{r.group}</td>
+              <td class="text-right text-muted sm:px-4 sm:py-3 sm:text-left">{r.venue}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

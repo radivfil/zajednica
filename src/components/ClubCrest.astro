@@ -1,0 +1,34 @@
+---
+/**
+ * Grb kluba na neutralnoj pločici. Ako postoji WebP verzija (pravi grb),
+ * servira se <picture> s WebP-om i originalom kao zamjenom.
+ * Uvijek zadane dimenzije → bez layout shifta.
+ */
+import type { Club } from '@/lib/clubs';
+import { url } from '@/lib/url';
+
+interface Props {
+  club: Pick<Club, 'crest' | 'crestWebp' | 'shortName'>;
+  /** Intrinzična veličina slike (px); vizualnu širinu određuje `class` */
+  size?: number;
+  class?: string;
+  eager?: boolean;
+  /** Dekorativno (naziv je već uz grb) → prazan alt */
+  decorative?: boolean;
+}
+const { club, size = 96, class: cls = 'w-24', eager = false, decorative = true } = Astro.props;
+const alt = decorative ? '' : `Grb: ${club.shortName}`;
+const loading = eager ? 'eager' : 'lazy';
+---
+<div class:list={['crest-tile', cls]}>
+  {
+    club.crestWebp ? (
+      <picture>
+        <source srcset={url(club.crestWebp)} type="image/webp" />
+        <img src={url(club.crest)} alt={alt} width={size} height={size} loading={loading} decoding="async" />
+      </picture>
+    ) : (
+      <img src={url(club.crest)} alt={alt} width={size} height={size} loading={loading} decoding="async" />
+    )
+  }
+</div>

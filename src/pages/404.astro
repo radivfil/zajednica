@@ -1,0 +1,20 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { url } from '@/lib/url';
+---
+<BaseLayout title="Stranica nije pronađena" description="Tražena stranica ne postoji." noindex>
+  <section class="on-dark relative isolate flex min-h-[70vh] items-center overflow-hidden bg-ink-900 text-white">
+    <div class="bg-grid absolute inset-0 -z-10" aria-hidden="true"></div>
+    <div class="container-x py-20">
+      <p class="font-display text-[clamp(5rem,3rem+10vw,10rem)] leading-none font-extrabold text-accent">404</p>
+      <h1 class="mt-4 font-display text-3xl font-bold sm:text-4xl">Lopta je otišla u aut.</h1>
+      <p class="mt-4 max-w-lg text-lead text-ink-300">Stranica koju tražite ne postoji ili je premještena. Pokušajte pronaći klub ili se vratite na početnu.</p>
+      <form action={url('/klubovi/')} method="get" role="search" class="mt-8 flex max-w-md gap-2">
+        <label for="nf-q" class="sr-only">Pretraži klubove</label>
+        <input id="nf-q" name="q" type="search" placeholder="Traži klub ili sport…" class="h-12 min-w-0 flex-1 rounded-full border border-white/20 bg-white/5 px-5 text-white placeholder:text-ink-300 focus:border-accent focus:outline-none" />
+        <button class="btn btn-primary" type="submit">Traži</button>
+      </form>
+      <a href={url('/')} class="btn btn-ghost mt-4">← Početna stranica</a>
+    </div>
+  </section>
+</BaseLayout>

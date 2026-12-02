@@ -1,0 +1,49 @@
+---
+/** Javni pozivi: status (otvoren/zatvoren) računa se iz roka u trenutku izgradnje (gradnja svakih 6 h). */
+import type { CollectionEntry } from 'astro:content';
+import { fmtDate } from '@/lib/format';
+import { url } from '@/lib/url';
+
+interface Props { calls: CollectionEntry<'calls'>[]; limit?: number }
+const { calls, limit } = Astro.props;
+const now = Date.now();
+const sorted = [...calls].sort((a, b) => b.data.published.getTime() - a.data.published.getTime()).slice(0, limit);
+const isOpen = (c: CollectionEntry<'calls'>) => !c.data.deadline || c.data.deadline.getTime() + 86_400_000 > now;
+---
+{
+  sorted.length === 0 ? (
+    <div class="empty">
+      <p class="font-semibold text-ink-900">Trenutačno nema otvorenih javnih poziva.</p>
+      <p class="max-w-md text-sm">Novi pozivi za financiranje programa javnih potreba u sportu objavljuju se ovdje s rokovima i obrascima.</p>
+    </div>
+  ) : (
+    <ul class="space-y-3">
+      {sorted.map((c) => {
+        const open = isOpen(c);
+        return (
+          <li class="card p-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class:list={['badge', open ? 'badge-web' : 'badge-soon']}>{open ? 'Otvoren' : 'Zatvoren'}</span>
+              <span class="text-xs text-muted">Objavljeno <time datetime={c.data.published.toISOString()}>{fmtDate(c.data.published)}</time></span>
+            </div>
+            <h3 class="mt-3 font-display text-lg leading-snug font-semibold">
+              <a href={url(`/javni-pozivi/${c.id}/`)} class="hover:underline">{c.data.title}</a>
+            </h3>
+            {c.data.deadline && (
+              <p class="mt-1 text-sm font-medium text-ink-800">
+                Rok: <time datetime={c.data.deadline.toISOString()}>{fmtDate(c.data.deadline)}</time>
+              </p>
+            )}
+            {c.data.attachments.length > 0 && (
+              <ul class="mt-3 flex flex-wrap gap-2">
+                {c.data.attachments.map((a) => (
+                  <li><a href={url(a.file)} download class="chip !min-h-10 text-xs">↓ {a.title}</a></li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  )
+}

@@ -1,0 +1,14 @@
+---
+/** Ujednačeni naslov sekcije: nadnaslov, naslov, uvod i opcionalna akcija desno. */
+interface Props { eyebrow?: string; title: string; id?: string; lead?: string; level?: 'h1' | 'h2' }
+const { eyebrow, title, id, lead, level = 'h2' } = Astro.props;
+const H = level;
+---
+<div class="mb-10 flex flex-col gap-6 sm:mb-12 md:flex-row md:items-end md:justify-between">
+  <div class="max-w-2xl">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <H id={id} class="h2 mt-3">{title}</H>
+    {lead && <p class="lead mt-4">{lead}</p>}
+  </div>
+  {Astro.slots.has('action') && <div class="hidden shrink-0 sm:block"><slot name="action" /></div>}
+</div>

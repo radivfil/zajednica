@@ -1,0 +1,33 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import AboutBlock from '@/components/AboutBlock.astro';
+import ClubCrest from '@/components/ClubCrest.astro';
+import { getClubs } from '@/lib/clubs';
+import { url } from '@/lib/url';
+import site from '@/data/site.json';
+
+const clubs = await getClubs();
+---
+<BaseLayout title="O Zajednici športskih udruga Grada Dugog Sela" description={`${site.name}: misija, vodstvo, članice i kontakt. ${site.address.street}, ${site.address.postalCode} ${site.address.city}.`}>
+  <PageHero eyebrow="O zajednici" title="Zajedno za sport u Dugom Selu" lead={`${site.name} okuplja ${clubs.length} sportskih udruga Grada Dugog Sela.`} />
+  <AboutBlock />
+  <section class="section" aria-labelledby="clanice-h">
+    <div class="container-x">
+      <h2 id="clanice-h" class="h2">Članice Zajednice</h2>
+      <ul class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {clubs.map((c) => (
+          <li>
+            <a href={url(`/klubovi/${c.slug}/`)} class="card card-hover flex items-center gap-4 p-4">
+              <ClubCrest club={c} size={96} class="w-12" />
+              <span class="min-w-0">
+                <span class="block font-semibold leading-snug">{c.name}</span>
+                {c.oib && <span class="block text-xs text-muted">OIB: {c.oib}</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

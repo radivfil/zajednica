@@ -1,0 +1,97 @@
+---
+/**
+ * Pretraživač klubova: pretraga uživo + filteri po kategoriji.
+ * Bez JS-a prikazuje se cijeli popis (progresivno poboljšanje).
+ * Čita ?q= i ?kategorija= iz URL-a (pretraga iz zaglavlja) i ažurira ih.
+ */
+import ClubCard from './ClubCard.astro';
+import { CATEGORY_LABELS, type Club, type Category } from '@/lib/clubs';
+
+interface Props { clubs: Club[]; id?: string; autofocus?: boolean }
+const { clubs, id = 'trazilica' } = Astro.props;
+const counts = clubs.reduce<Record<string, number>>((acc, c) => ((acc[c.category] = (acc[c.category] ?? 0) + 1), acc), {});
+const cats = (Object.keys(CATEGORY_LABELS) as Category[]).filter((c) => counts[c]);
+---
+<div data-club-filter id={id}>
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="relative w-full lg:max-w-sm">
+      <label for={`${id}-q`} class="sr-only">Pretraži klubove po nazivu ili sportu</label>
+      <svg class="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" stroke-linecap="round" /></svg>
+      <input
+        id={`${id}-q`}
+        type="search"
+        data-q
+        autocomplete="off"
+        placeholder="Npr. nogomet, karate, rukomet…"
+        class="h-13 w-full rounded-full border border-line bg-white pr-5 pl-12 text-base shadow-[var(--shadow-card)] placeholder:text-muted/80 focus:border-ink-900 focus:outline-none"
+      />
+    </div>
+    <div role="group" aria-label="Filtriraj po kategoriji" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <button type="button" class="chip shrink-0" aria-pressed="true" data-cat="">Svi <span class="ml-1.5 opacity-60">{clubs.length}</span></button>
+      {
+        cats.map((c) => (
+          <button type="button" class="chip shrink-0" aria-pressed="false" data-cat={c}>
+            {CATEGORY_LABELS[c]} <span class="ml-1.5 opacity-60">{counts[c]}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <p class="sr-only" aria-live="polite" data-status></p>
+
+  <ul class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4" data-grid>
+    {clubs.map((club) => <ClubCard club={club} />)}
+  </ul>
+
+  <div class="empty mt-8 hidden" data-empty>
+    <p class="font-semibold text-ink-900">Nema klubova koji odgovaraju pretrazi.</p>
+    <p class="text-sm">Pokušajte s drugim pojmom ili odaberite „Svi”.</p>
+    <button type="button" class="btn btn-outline mt-3" data-reset>Prikaži sve klubove</button>
+  </div>
+</div>
+
+<script>
+  import { plural } from '@/lib/format';
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').trim();
+
+  document.querySelectorAll<HTMLElement>('[data-club-filter]').forEach((root) => {
+    const input = root.querySelector<HTMLInputElement>('[data-q]')!;
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-cat]')];
+    const items = [...root.querySelectorAll<HTMLElement>('[data-club]')];
+    const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    let cat = '';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('q')) input.value = params.get('q')!;
+    if (params.get('kategorija')) cat = params.get('kategorija')!;
+
+    function apply(updateUrl = false) {
+      const q = norm(input.value);
+      let shown = 0;
+      for (const el of items) {
+        const ok = (!cat || el.dataset.category === cat) && (!q || el.dataset.search!.includes(q));
+        el.hidden = !ok;
+        if (ok) shown++;
+      }
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === cat)));
+      empty.classList.toggle('hidden', shown > 0);
+      status.textContent = `Prikazano ${shown} ${plural(shown, 'klub', 'kluba', 'klubova')}`;
+      if (updateUrl) {
+        const p = new URLSearchParams(location.search);
+        q ? p.set('q', input.value.trim()) : p.delete('q');
+        cat ? p.set('kategorija', cat) : p.delete('kategorija');
+        const qs = p.toString();
+        history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
+      }
+    }
+
+    input.addEventListener('input', () => apply(true));
+    chips.forEach((c) => c.addEventListener('click', () => { cat = c.dataset.cat ?? ''; apply(true); }));
+    root.querySelector('[data-reset]')?.addEventListener('click', () => { input.value = ''; cat = ''; apply(true); input.focus(); });
+    apply();
+    // Došli smo iz pretrage u zaglavlju → skrolaj do rezultata
+    if (params.get('q')) root.scrollIntoView({ block: 'start' });
+  });
+</script>

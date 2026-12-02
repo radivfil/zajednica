@@ -1,0 +1,23 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import ClubFilter from '@/components/ClubFilter.astro';
+import ClubsOnline from '@/components/ClubsOnline.astro';
+import { getClubs } from '@/lib/clubs';
+import { absoluteUrl } from '@/lib/url';
+
+const clubs = await getClubs();
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Sportski klubovi u Dugom Selu',
+  itemListElement: clubs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: absoluteUrl(`/klubovi/${c.slug}/`, Astro.site) })),
+};
+---
+<BaseLayout title="Sportski klubovi u Dugom Selu" description="Popis svih sportskih klubova u Dugom Selu: nogomet, rukomet, košarka, borilački sportovi, atletika i drugi. Pronađite klub i termine treninga." jsonLd={ld}>
+  <PageHero eyebrow="Klubovi" title="Sportski klubovi u Dugom Selu" lead="Svi klubovi članovi Zajednice na jednom mjestu. Upišite sport ili naziv kluba." />
+  <section class="section !pt-10" aria-label="Pretraživač klubova">
+    <div class="container-x"><h2 class="sr-only">Popis klubova</h2><ClubFilter clubs={clubs} /></div>
+  </section>
+  <ClubsOnline clubs={clubs} />
+</BaseLayout>

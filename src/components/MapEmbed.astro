@@ -1,0 +1,49 @@
+---
+/**
+ * Karta "na klik": dok korisnik ne zatraži kartu, ne učitava se nikakav
+ * vanjski sadržaj (privatnost, performanse, bez kolačića trećih strana).
+ */
+interface Props { query: string; label: string }
+const { query, label } = Astro.props;
+const q = encodeURIComponent(query);
+const osm = `https://www.openstreetmap.org/search?query=${q}`;
+const gmaps = `https://www.google.com/maps/search/?api=1&query=${q}`;
+---
+<div class="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] border border-line bg-ink-900 sm:aspect-[16/10]" data-map data-q={query}>
+  <div class="bg-grid absolute inset-0" aria-hidden="true"></div>
+  <div class="on-dark relative flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-white">
+    <svg class="h-10 w-10 text-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
+    <p class="font-display text-lg font-semibold">{label}</p>
+    <div class="flex flex-wrap justify-center gap-2">
+      <button type="button" class="btn btn-primary" data-map-load>Prikaži kartu</button>
+      <a href={gmaps} class="btn btn-ghost" rel="noopener">Otvori u Google Kartama</a>
+    </div>
+    <p class="text-xs text-ink-300">Karta se učitava s OpenStreetMapa tek nakon klika. <a href={osm} rel="noopener" class="underline">OpenStreetMap</a></p>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((box) => {
+    box.querySelector('[data-map-load]')?.addEventListener('click', async () => {
+      // Geokodiranje preko Nominatima (OSM) samo na zahtjev korisnika
+      const q = box.dataset.q!;
+      let bbox = '16.2108,45.7924,16.2708,45.8224'; // okvirno područje Dugog Sela (rezerva)
+      let marker = '';
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        const [hit] = await r.json();
+        if (hit) {
+          const lat = +hit.lat, lon = +hit.lon, d = 0.006;
+          bbox = `${lon - d},${lat - d / 1.6},${lon + d},${lat + d / 1.6}`;
+          marker = `&marker=${lat},${lon}`;
+        }
+      } catch { /* ostaje rezervni okvir */ }
+      const f = document.createElement('iframe');
+      f.title = `Karta: ${q}`;
+      f.loading = 'lazy';
+      f.className = 'absolute inset-0 h-full w-full border-0';
+      f.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${marker}`;
+      box.replaceChildren(f);
+      f.focus();
+    });
+  });
+</script>

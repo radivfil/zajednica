@@ -1,0 +1,133 @@
+---
+/**
+ * Sticky kompaktno zaglavlje: znak, glavna navigacija, pretraga klubova.
+ * Na mobitelu: gumb za izbornik otvara ploču s pretragom i navigacijom.
+ * Pretraga je obični GET obrazac → radi i bez JavaScripta.
+ */
+import Logo from './Logo.astro';
+import { url } from '@/lib/url';
+import { useTranslations } from '@/i18n/ui';
+
+const t = useTranslations('hr');
+const nav = [
+  { href: '/klubovi/', label: t('nav.clubs') },
+  { href: '/vijesti/', label: t('nav.news') },
+  { href: '/dogadanja/', label: t('nav.events') },
+  { href: '/javni-pozivi/', label: t('nav.calls') },
+  { href: '/za-roditelje/', label: t('nav.parents') },
+  { href: '/o-zajednici/', label: t('nav.about') },
+];
+const path = Astro.url.pathname;
+const isActive = (href: string) => path.startsWith(url(href));
+---
+
+<header class="on-dark sticky top-0 z-50 border-b border-white/10 bg-ink-900/95 text-white backdrop-blur supports-[backdrop-filter]:bg-ink-900/85">
+  <div class="container-x flex h-16 items-center gap-4">
+    <a href={url('/')} class="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="ZŠUGDS — početna">
+      <Logo />
+      <span class="leading-tight">
+        <span class="block font-display text-[0.95rem] font-bold tracking-tight">ZŠUGDS</span>
+        <span class="hidden text-[0.6875rem] text-ink-300 sm:block">Sport u Dugom Selu</span>
+      </span>
+    </a>
+
+    <nav aria-label="Glavna navigacija" class="ml-auto hidden lg:block">
+      <ul class="flex items-center gap-1">
+        {
+          nav.map((n) => (
+            <li>
+              <a
+                href={url(n.href)}
+                aria-current={isActive(n.href) ? 'page' : undefined}
+                class="rounded-full px-3 py-2 text-sm font-medium text-ink-300 transition-colors hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+              >
+                {n.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <form action={url('/klubovi/')} method="get" role="search" class="relative hidden md:block lg:ml-2">
+      <label for="hdr-q" class="sr-only">{t('search.label')}</label>
+      <svg class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" stroke-linecap="round" /></svg>
+      <input
+        id="hdr-q"
+        name="q"
+        type="search"
+        autocomplete="off"
+        placeholder={t('search.placeholder')}
+        class="h-10 w-56 rounded-full border border-white/15 bg-white/5 pr-4 pl-10 text-sm text-white placeholder:text-ink-300 focus:border-accent focus:bg-white/10 focus:outline-none xl:w-64"
+      />
+    </form>
+
+    <button
+      type="button"
+      class="ml-auto -mr-2 inline-flex h-12 w-12 items-center justify-center rounded-full hover:bg-white/10 md:ml-0 lg:hidden"
+      aria-expanded="false"
+      aria-controls="mobile-nav"
+      data-menu-toggle
+    >
+      <span class="sr-only">{t('nav.menu')}</span>
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path class="menu-open" d="M4 7h16M4 12h16M4 17h16" />
+        <path class="menu-close hidden" d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
+
+  <div id="mobile-nav" class="hidden border-t border-white/10 lg:hidden" data-menu>
+    <div class="container-x py-4">
+      <form action={url('/klubovi/')} method="get" role="search" class="relative md:hidden">
+        <label for="mob-q" class="sr-only">{t('search.label')}</label>
+        <input
+          id="mob-q"
+          name="q"
+          type="search"
+          autocomplete="off"
+          placeholder={t('search.placeholder')}
+          class="h-12 w-full rounded-full border border-white/15 bg-white/5 px-5 text-base text-white placeholder:text-ink-300 focus:border-accent focus:outline-none"
+        />
+      </form>
+      <nav aria-label="Mobilna navigacija" class="mt-2 md:mt-0">
+        <ul class="grid grid-cols-2 gap-1">
+          {
+            nav.map((n) => (
+              <li>
+                <a
+                  href={url(n.href)}
+                  aria-current={isActive(n.href) ? 'page' : undefined}
+                  class="flex min-h-12 items-center rounded-xl px-4 font-medium text-ink-300 hover:bg-white/5 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+                >
+                  {n.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<script>
+  // Minimalni JS: otvaranje/zatvaranje mobilnog izbornika (Esc zatvara).
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const panel = document.querySelector<HTMLElement>('[data-menu]');
+  if (btn && panel) {
+    const set = (open: boolean) => {
+      btn.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('hidden', !open);
+      btn.querySelector('.menu-open')?.classList.toggle('hidden', open);
+      btn.querySelector('.menu-close')?.classList.toggle('hidden', !open);
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
+        set(false);
+        btn.focus();
+      }
+    });
+  }
+</script>

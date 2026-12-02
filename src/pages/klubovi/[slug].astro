@@ -1,0 +1,292 @@
+---
+/**
+ * Predložak landing stranice kluba.
+ * Sekcije se prikazuju ako postoje podaci; inače uredno prazno stanje.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ClubCrest from '@/components/ClubCrest.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
+import TrainingTable from '@/components/TrainingTable.astro';
+import NewsList from '@/components/NewsList.astro';
+import EventList from '@/components/EventList.astro';
+import { CATEGORY_LABELS, clubStatus, getClubs, type Club } from '@/lib/clubs';
+import { getAllNews } from '@/lib/news';
+import { getUpcomingEvents } from '@/lib/events';
+import { absoluteUrl, url } from '@/lib/url';
+import site from '@/data/site.json';
+
+export async function getStaticPaths() {
+  const clubs = await getClubs();
+  return clubs.map((club) => ({ params: { slug: club.slug }, props: { club } }));
+}
+
+interface Props { club: Club }
+const { club } = Astro.props;
+
+const clubs = await getClubs();
+const clubMap = new Map(clubs.map((c) => [c.slug, c]));
+const news = (await getAllNews()).filter((n) => n.clubSlug === club.slug).slice(0, 6);
+const events = (await getUpcomingEvents()).filter((e) => e.data.club === club.slug);
+const status = clubStatus(club);
+const accent = /^#[0-9a-f]{3,8}$/i.test(club.color) ? club.color : '';
+
+// "Upiši dijete": mailto na klub, a ako klub nema e-mail → kontakt Zajednice
+const enrollEmail = club.contact.email || site.email;
+const enrollHref = enrollEmail
+  ? `mailto:${enrollEmail}?subject=${encodeURIComponent(`Upis djeteta: ${club.shortName}`)}&body=${encodeURIComponent(
+      'Poštovani,\n\nzanima me upis djeteta u klub.\n\nIme i prezime djeteta:\nGodina rođenja:\nKontakt telefon:\n\nHvala!',
+    )}`
+  : url('/o-zajednici/#kontakt');
+
+const description = club.description
+  ? club.description.slice(0, 155)
+  : `${club.name}: ${club.sport.toLowerCase()} u Dugom Selu. Treninzi, upis djece, kontakt i vijesti kluba.`;
+
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsOrganization',
+  name: club.name,
+  alternateName: club.shortName,
+  sport: club.sport,
+  url: absoluteUrl(`/klubovi/${club.slug}/`, Astro.site),
+  sameAs: [club.website, club.social.facebook, club.social.instagram].filter(Boolean),
+  logo: absoluteUrl(club.crest, Astro.site),
+  foundingDate: club.founded ? String(club.founded) : undefined,
+  taxID: club.oib || undefined,
+  email: club.contact.email || undefined,
+  telephone: club.contact.phone || undefined,
+  address: club.address
+    ? { '@type': 'PostalAddress', streetAddress: club.address.split(',')[0], addressLocality: 'Dugo Selo', addressCountry: 'HR' }
+    : { '@type': 'PostalAddress', addressLocality: 'Dugo Selo', addressCountry: 'HR' },
+  memberOf: { '@type': 'SportsOrganization', name: site.name, url: absoluteUrl('/', Astro.site) },
+};
+const breadcrumbs = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Početna', item: absoluteUrl('/', Astro.site) },
+    { '@type': 'ListItem', position: 2, name: 'Klubovi', item: absoluteUrl('/klubovi/', Astro.site) },
+    { '@type': 'ListItem', position: 3, name: club.shortName, item: absoluteUrl(`/klubovi/${club.slug}/`, Astro.site) },
+  ],
+};
+
+const people = [
+  { role: 'Predsjednik', name: club.contact.president },
+  { role: 'Tajnik', name: club.contact.secretary },
+  { role: 'Kontakt osoba', name: club.contact.contactPerson },
+].filter((p) => p.name);
+const facts = [
+  { k: 'Sport', v: club.sport },
+  { k: 'Kategorija', v: CATEGORY_LABELS[club.category] },
+  { k: 'Osnovan', v: club.founded ? `${club.founded}.` : '' },
+  { k: 'Adresa', v: club.address },
+  { k: 'OIB', v: club.oib },
+].filter((f) => f.v);
+const allCoaches = club.coaches;
+const paragraphs = club.description.split(/\n{2,}/).filter(Boolean);
+const hasContact = club.contact.email || club.contact.phone;
+const nav = [
+  ['o-klubu', 'O klubu'],
+  ['treninzi', 'Treninzi'],
+  ['kontakt', 'Kontakt'],
+  ['vijesti', 'Vijesti'],
+  ['rezultati', 'Rezultati'],
+  ...(club.gallery.length ? [['galerija', 'Galerija']] : []),
+  ...(club.sponsors.length ? [['sponzori', 'Sponzori']] : []),
+];
+---
+
+<BaseLayout title={`${club.shortName}: ${club.sport} u Dugom Selu`} description={description} ogImage={`/og/${club.slug}.jpg`} jsonLd={[ld, breadcrumbs]}>
+  <!-- Hero kluba -->
+  <section class="on-dark relative isolate overflow-hidden bg-ink-900 text-white" style={accent ? `--club:${accent}` : undefined}>
+    <div class="bg-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,#000,transparent)]" aria-hidden="true"></div>
+    {accent && <div class="absolute inset-x-0 top-0 -z-10 h-1.5" style="background:var(--club)" aria-hidden="true" />}
+    <div class="container-x pt-8 pb-12 sm:pt-10 sm:pb-16">
+      <nav aria-label="Putanja" class="text-sm text-ink-300">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a href={url('/')} class="hover:text-white">Početna</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href={url('/klubovi/')} class="hover:text-white">Klubovi</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-white">{club.shortName}</li>
+        </ol>
+      </nav>
+
+      <div class="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
+        <ClubCrest club={club} size={256} eager decorative={false} class="w-28 shrink-0 !bg-white sm:w-36" />
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="badge bg-white/10 text-white">{club.sport}</span>
+            <StatusBadge status={status} />
+          </div>
+          <h1 class="mt-3 font-display text-[clamp(1.75rem,1.2rem+2.6vw,3.25rem)] leading-[1.08] font-extrabold">{club.name}</h1>
+          {club.founded && <p class="mt-2 text-ink-300">Osnovan {club.founded}. godine</p>}
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <a href={enrollHref} class="btn btn-primary">Upiši dijete</a>
+        {
+          club.hasWebsite && club.website && (
+            <a href={club.website} rel="noopener" class="btn btn-ghost">
+              Posjeti web stranicu kluba
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+            </a>
+          )
+        }
+        <a href="#treninzi" class="btn btn-ghost">Raspored treninga</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lokalna navigacija po sekcijama -->
+  <nav aria-label="Sekcije stranice kluba" class="sticky top-16 z-40 border-b border-line bg-white/95 backdrop-blur">
+    <ul class="container-x flex gap-1 overflow-x-auto py-2 text-sm">
+      {nav.map(([id, label]) => <li><a href={`#${id}`} class="inline-flex min-h-10 items-center rounded-full px-3 whitespace-nowrap text-ink-800 hover:bg-mist">{label}</a></li>)}
+    </ul>
+  </nav>
+
+  <div class="container-x grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_20rem] lg:gap-16">
+    <div class="min-w-0 space-y-16">
+      <section id="o-klubu" aria-labelledby="o-klubu-h">
+        <h2 id="o-klubu-h" class="font-display text-2xl font-bold">O klubu</h2>
+        {
+          club.description ? (
+            <div class="prose-club mt-4">{paragraphs.map((p) => <p>{p}</p>)}</div>
+          ) : (
+            <div class="empty mt-4 !items-start !text-left">
+              <p class="font-semibold text-ink-900">Opis kluba uskoro.</p>
+              <p class="text-sm">Klub još nije dostavio opis. Jeste li iz kluba? <a class="font-semibold text-info underline" href={url('/o-zajednici/#kontakt')}>Pošaljite nam podatke</a>.</p>
+            </div>
+          )
+        }
+      </section>
+
+      <section id="treninzi" aria-labelledby="treninzi-h">
+        <h2 id="treninzi-h" class="font-display text-2xl font-bold">Raspored treninga</h2>
+        <div class="mt-4"><TrainingTable trainings={club.trainings} enrollHref={enrollHref} /></div>
+      </section>
+
+      <section id="vijesti" aria-labelledby="vijesti-h">
+        <h2 id="vijesti-h" class="mb-4 font-display text-2xl font-bold">Vijesti</h2>
+        <NewsList items={news} clubMap={clubMap} filter={false} emptyText={`${club.shortName} još nema objavljenih vijesti.`} id={club.slug} />
+      </section>
+
+      <section id="rezultati" aria-labelledby="rezultati-h">
+        <h2 id="rezultati-h" class="mb-4 font-display text-2xl font-bold">Rezultati i raspored</h2>
+        <div class="grid gap-6 xl:grid-cols-2">
+          <div>
+            <h3 class="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">Nadolazeće</h3>
+            <EventList events={events} clubMap={clubMap} compact />
+          </div>
+          <div>
+            <h3 class="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">Posljednji rezultati</h3>
+            {
+              club.results.length ? (
+                <ul class="divide-y divide-line rounded-[var(--radius-card)] border border-line">
+                  {club.results.map((r) => (
+                    <li class="flex items-center justify-between gap-4 p-4 text-sm">
+                      <span><span class="block font-medium">{r.match}</span><span class="text-muted">{r.competition} · {r.date}</span></span>
+                      <span class="font-display text-lg font-bold tabular-nums">{r.score}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div class="empty !py-8"><p class="text-sm">Rezultati još nisu uneseni.</p></div>
+              )
+            }
+          </div>
+        </div>
+      </section>
+
+      {
+        club.gallery.length > 0 && (
+          <section id="galerija" aria-labelledby="galerija-h">
+            <h2 id="galerija-h" class="mb-4 font-display text-2xl font-bold">Galerija</h2>
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {club.gallery.map((g) => (
+                <li><img src={url(g.src)} alt={g.alt} width="400" height="300" loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-xl object-cover" /></li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        club.sponsors.length > 0 && (
+          <section id="sponzori" aria-labelledby="sponzori-h">
+            <h2 id="sponzori-h" class="mb-4 font-display text-2xl font-bold">Sponzori i partneri</h2>
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {club.sponsors.map((s) => (
+                <li class="crest-tile !aspect-[3/2] p-3 text-center text-sm font-semibold">
+                  {s.url ? <a href={s.url} rel="noopener sponsored">{s.logo ? <img src={url(s.logo)} alt={s.name} width="160" height="80" loading="lazy" /> : s.name}</a> : s.logo ? <img src={url(s.logo)} alt={s.name} width="160" height="80" loading="lazy" /> : s.name}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+
+    <!-- Bočna traka: kontakt i činjenice -->
+    <aside class="space-y-6 lg:sticky lg:top-32 lg:self-start" aria-label="Podaci o klubu">
+      <section id="kontakt" aria-labelledby="kontakt-h" class="card p-6">
+        <h2 id="kontakt-h" class="font-display text-lg font-bold">Kontakt i treneri</h2>
+        {
+          people.length > 0 && (
+            <dl class="mt-4 space-y-3 text-sm">
+              {people.map((p) => (
+                <div>
+                  <dt class="text-muted">{p.role}</dt>
+                  <dd class="font-semibold text-ink-900">{p.name}</dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+        {
+          allCoaches.length > 0 && (
+            <ul class="mt-4 space-y-3 border-t border-line pt-4 text-sm">
+              {allCoaches.map((c) => (
+                <li>
+                  <span class="block font-semibold">{c.name}</span>
+                  <span class="text-muted">{c.role ?? 'Trener'}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        <div class="mt-5 space-y-2">
+          {club.contact.email && <a href={`mailto:${club.contact.email}`} class="btn btn-outline w-full !justify-start !px-4 text-sm break-all">✉ {club.contact.email}</a>}
+          {club.contact.phone && <a href={`tel:${club.contact.phone.replace(/\s/g, '')}`} class="btn btn-outline w-full !justify-start !px-4 text-sm">☎ {club.contact.phone}</a>}
+          {!hasContact && <p class="text-sm text-muted">Kontakt kluba još nije objavljen. Upiti idu preko Zajednice.</p>}
+          <a href={enrollHref} class="btn btn-dark w-full">Upiši dijete</a>
+        </div>
+      </section>
+
+      {
+        facts.length > 0 && (
+          <section aria-labelledby="facts-h" class="card p-6">
+            <h2 id="facts-h" class="font-display text-lg font-bold">Osnovni podaci</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+              {facts.map((f) => (
+                <div class="flex justify-between gap-4">
+                  <dt class="text-muted">{f.k}</dt>
+                  <dd class="text-right font-medium">{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )
+      }
+      {
+        (club.social.facebook || club.social.instagram) && (
+          <div class="flex gap-2">
+            {club.social.facebook && <a class="chip" href={club.social.facebook} rel="noopener">Facebook</a>}
+            {club.social.instagram && <a class="chip" href={club.social.instagram} rel="noopener">Instagram</a>}
+          </div>
+        )
+      }
+    </aside>
+  </div>
+</BaseLayout>

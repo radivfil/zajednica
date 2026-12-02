@@ -1,0 +1,60 @@
+---
+/** O zajednici: misija, vodstvo, kontakt i karta. Prazna polja se ne prikazuju. */
+import MapEmbed from './MapEmbed.astro';
+import site from '@/data/site.json';
+import { url } from '@/lib/url';
+
+interface Props { headingLevel?: 'h1' | 'h2' }
+const { headingLevel = 'h2' } = Astro.props;
+const H = headingLevel;
+const address = `${site.address.street}, ${site.address.postalCode} ${site.address.city}`;
+const people = [
+  { role: 'Predsjednik', name: site.president },
+  { role: 'Tajnik', name: site.secretary },
+].filter((p) => p.name);
+const board = site.board as Array<{ name: string; role?: string }>;
+---
+<section aria-labelledby="o-title" class="section on-dark bg-ink-900 text-white" id="o-zajednici">
+  <div class="container-x grid gap-12 lg:grid-cols-2 lg:gap-16">
+    <div>
+      <p class="eyebrow">O zajednici</p>
+      <H id="o-title" class="h2 mt-3">{site.name}</H>
+      <p class="mt-5 max-w-xl text-lead text-ink-300">
+        {site.mission || 'Krovna organizacija sportskih udruga u Dugom Selu. Povezuje klubove, zastupa njihove interese i provodi programe javnih potreba u sportu Grada Dugog Sela.'}
+      </p>
+
+      {
+        people.length > 0 && (
+          <dl class="mt-10 grid gap-4 sm:grid-cols-2">
+            {people.map((p) => (
+              <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                <dt class="text-xs font-semibold tracking-[0.14em] text-accent uppercase">{p.role}</dt>
+                <dd class="mt-2 font-display text-lg font-semibold">{p.name}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      {
+        board.length > 0 && (
+          <div class="mt-8">
+            <h3 class="text-sm font-semibold text-white">Izvršni odbor</h3>
+            <ul class="mt-3 grid gap-x-6 gap-y-1 text-sm text-ink-300 sm:grid-cols-2">
+              {board.map((m) => <li>{m.name}{m.role && ` (${m.role})`}</li>)}
+            </ul>
+          </div>
+        )
+      }
+
+      <div id="kontakt" class="mt-10 space-y-2 text-ink-300">
+        <h3 class="text-sm font-semibold text-white">Kontakt</h3>
+        <p>{address}</p>
+        {site.email && <p><a href={`mailto:${site.email}`} class="font-medium text-white underline underline-offset-4 hover:text-accent">{site.email}</a></p>}
+        {site.phone && <p><a href={`tel:${site.phone.replace(/\s/g, '')}`} class="font-medium text-white hover:text-accent">{site.phone}</a></p>}
+        {site.oib && <p class="text-sm">OIB: {site.oib}</p>}
+      </div>
+      <a href={url('/o-zajednici/')} class="btn btn-ghost mt-8">Više o zajednici</a>
+    </div>
+    <MapEmbed query={address} label={address} />
+  </div>
+</section>

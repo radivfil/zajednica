@@ -1,0 +1,15 @@
+---
+/** Kompaktni tamni naslovni blok za podstranice. */
+interface Props { eyebrow?: string; title: string; lead?: string }
+const { eyebrow, title, lead } = Astro.props;
+---
+<section class="on-dark relative isolate overflow-hidden bg-ink-900 text-white">
+  <div class="bg-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,#000,transparent)]" aria-hidden="true"></div>
+  <div class="absolute -top-32 -right-32 -z-10 h-80 w-80 rounded-full bg-accent/15 blur-3xl" aria-hidden="true"></div>
+  <div class="container-x py-12 sm:py-16 lg:py-20">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <h1 class="mt-4 max-w-3xl font-display text-[clamp(2rem,1.4rem+3vw,3.75rem)] leading-[1.05] font-extrabold">{title}</h1>
+    {lead && <p class="mt-5 max-w-2xl text-lead text-ink-300">{lead}</p>}
+    <slot />
+  </div>
+</section>

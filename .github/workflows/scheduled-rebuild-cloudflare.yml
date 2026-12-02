@@ -1,0 +1,21 @@
+# ALTERNATIVA za Cloudflare Pages: Cloudflare sam gradi na svaki push,
+# a ovaj posao svakih 6 sati poziva Deploy Hook kako bi se vijesti osvježile.
+# Postavite repo tajnu CF_DEPLOY_HOOK (Cloudflare → Pages → Settings → Builds → Deploy hooks).
+# Ako koristite GitHub Pages (deploy.yml), ovaj posao se tiho preskače.
+name: Scheduled rebuild (Cloudflare Pages)
+
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pokreni Cloudflare Pages build
+        env:
+          HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "CF_DEPLOY_HOOK nije postavljen — preskačem."; exit 0; fi
+          curl -fsS -X POST "$HOOK"

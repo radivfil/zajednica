@@ -1,0 +1,23 @@
+---
+import { getEntries } from '@/lib/content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import CallList from '@/components/CallList.astro';
+import DocList from '@/components/DocList.astro';
+
+const calls = await getEntries('calls');
+const docs = (await getEntries('documents')).sort((a, b) => (b.data.year ?? 0) - (a.data.year ?? 0));
+---
+<BaseLayout title="Javni pozivi i dokumenti" description="Javni pozivi za financiranje programa u sportu, statut, financijska izvješća i kriteriji Zajednice športskih udruga Grada Dugog Sela.">
+  <PageHero eyebrow="Transparentnost" title="Javni pozivi i dokumenti" lead="Otvoreni pozivi s rokovima, obrasci za prijavu te statut, izvješća i kriteriji financiranja." />
+  <div class="container-x grid gap-16 py-12 sm:py-16 lg:grid-cols-2">
+    <section aria-labelledby="pozivi-h">
+      <h2 id="pozivi-h" class="mb-6 font-display text-2xl font-bold">Javni pozivi</h2>
+      <CallList calls={calls} />
+    </section>
+    <section aria-labelledby="dokumenti-h" id="dokumenti">
+      <h2 id="dokumenti-h" class="mb-6 font-display text-2xl font-bold">Dokumenti</h2>
+      <DocList docs={docs} />
+    </section>
+  </div>
+</BaseLayout>

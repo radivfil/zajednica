@@ -1,0 +1,75 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import ParentsGuide from '@/components/ParentsGuide.astro';
+import ClubCrest from '@/components/ClubCrest.astro';
+import { CATEGORY_LABELS, getClubs, type Category } from '@/lib/clubs';
+import { url } from '@/lib/url';
+
+const clubs = await getClubs();
+const groups = (Object.keys(CATEGORY_LABELS) as Category[])
+  .map((cat) => ({ cat, items: clubs.filter((c) => c.category === cat) }))
+  .filter((g) => g.items.length);
+const faq = [
+  { q: 'S koliko godina dijete može krenuti u sport?', a: 'Ovisi o sportu i klubu. Mnogi klubovi imaju škole sporta za predškolce i mlađe osnovnoškolce. Dobne skupine navedene su u rasporedu treninga kluba.' },
+  { q: 'Postoji li probni trening?', a: 'Većina klubova omogućuje jedan ili više probnih treninga prije upisa. Provjerite s klubom pri slanju upita.' },
+  { q: 'Što ako raspored treninga nije objavljen?', a: 'Pošaljite upit gumbom „Upiši dijete” na stranici kluba ili se javite Zajednici, a mi ćemo vas povezati s klubom.' },
+];
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<BaseLayout title="Upis djeteta u sportski klub u Dugom Selu" description="Vodič za roditelje: kako upisati dijete u sportski klub u Dugom Selu, raspored treninga po klubovima i česta pitanja." jsonLd={faqLd}>
+  <PageHero eyebrow="Za roditelje" title="Upis u klub u Dugom Selu" lead="Kratki vodič od odabira sporta do prvog treninga, uz poveznice na raspored treninga svakog kluba." />
+  <section class="section !pt-12" aria-label="Koraci upisa">
+    <div class="container-x"><h2 class="sr-only">Koraci upisa</h2><ParentsGuide full /></div>
+  </section>
+
+  <section class="section border-t border-line" aria-labelledby="rasporedi-h">
+    <div class="container-x">
+      <h2 id="rasporedi-h" class="h2">Raspored treninga po klubovima</h2>
+      <div class="mt-10 grid gap-10 md:grid-cols-2">
+        {groups.map((g) => (
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold tracking-[0.14em] text-muted uppercase">{g.cat === 'ostalo' ? 'Ostali' : CATEGORY_LABELS[g.cat]} sportovi</h3>
+            <ul class="mt-4 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white">
+              {g.items.map((c) => (
+                <li>
+                  <a href={url(`/klubovi/${c.slug}/#treninzi`)} class="flex min-h-16 items-center gap-3 p-3 hover:bg-mist">
+                    <ClubCrest club={c} size={80} class="w-10 !rounded-lg" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate font-semibold">{c.shortName}</span>
+                      <span class="block text-sm text-muted">{c.sport}</span>
+                    </span>
+                    <span class:list={['text-xs font-semibold', c.trainings.length ? 'text-ok' : 'text-muted']}>
+                      {c.trainings.length ? `${c.trainings.length} termina` : 'Raspored uskoro'}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section bg-mist" aria-labelledby="faq-h">
+    <div class="container-x max-w-3xl">
+      <h2 id="faq-h" class="h2">Česta pitanja</h2>
+      <div class="mt-8 space-y-3">
+        {faq.map((f) => (
+          <details class="card group p-5">
+            <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+              {f.q}
+              <span class="text-xl transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            </summary>
+            <p class="mt-3 text-muted">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

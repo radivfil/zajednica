@@ -1,0 +1,96 @@
+---
+/**
+ * "Klubovi online": tko ima vlastitu web stranicu, a tko ne,
+ * uz blagi poziv na akciju za klubove bez stranice.
+ */
+import ClubCrest from './ClubCrest.astro';
+import type { Club } from '@/lib/clubs';
+import site from '@/data/site.json';
+import { plural } from '@/lib/format';
+import { url } from '@/lib/url';
+
+interface Props { clubs: Club[] }
+const { clubs } = Astro.props;
+const online = clubs.filter((c) => c.hasWebsite && c.website);
+const offline = clubs.filter((c) => !(c.hasWebsite && c.website));
+const pct = clubs.length ? Math.round((online.length / clubs.length) * 100) : 0;
+const contact = site.studio.email
+  ? `mailto:${site.studio.email}?subject=${encodeURIComponent('Web stranica za klub')}`
+  : site.email
+    ? `mailto:${site.email}?subject=${encodeURIComponent('Web stranica za klub')}`
+    : url('/o-zajednici/#kontakt');
+const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+<section id="klubovi-online" aria-labelledby="online-title" class="section bg-mist">
+  <div class="container-x">
+    <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+      <div class="reveal">
+        <p class="eyebrow">Klubovi online</p>
+        <h2 id="online-title" class="h2 mt-3">Koji su klubovi na internetu?</h2>
+        <p class="lead mt-4">
+          {online.length} od {clubs.length} {plural(clubs.length, 'kluba', 'kluba', 'klubova')} ima vlastitu web stranicu. Ostali svoje informacije objavljuju preko profila na ovom portalu.
+        </p>
+        <div class="mt-8" aria-hidden="true">
+          <div class="h-3 overflow-hidden rounded-full bg-line">
+            <div class="h-full rounded-full bg-ok" style={`width:${Math.max(pct, 2)}%`}></div>
+          </div>
+          <p class="mt-2 text-sm text-muted">{pct} % klubova s vlastitom stranicom</p>
+        </div>
+
+        <div class="card mt-10 p-6">
+          <h3 class="font-display text-lg font-semibold">Želite svoju stranicu?</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">
+            Raspored treninga, upisi, vijesti i galerija na vlastitoj adresi, povezano s ovim portalom. Vijesti se automatski prikazuju i ovdje.
+          </p>
+          <a href={contact} class="btn btn-dark mt-5">Javite nam se</a>
+        </div>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2 lg:gap-8">
+        <div>
+          <h3 class="flex items-center gap-2 text-sm font-semibold text-ink-900">
+            <span class="h-2.5 w-2.5 rounded-full bg-ok" aria-hidden="true"></span>
+            Imaju web stranicu ({online.length})
+          </h3>
+          {
+            online.length ? (
+              <ul class="mt-4 space-y-2">
+                {online.map((c) => (
+                  <li>
+                    <a href={c.website} rel="noopener" class="card card-hover flex items-center gap-3 p-3">
+                      <ClubCrest club={c} size={80} class="w-10 !rounded-lg" />
+                      <span class="min-w-0">
+                        <span class="block truncate text-sm font-semibold">{c.shortName}</span>
+                        <span class="block truncate text-xs text-info">{host(c.website)}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="mt-4 text-sm text-muted">Još nijedan klub nije povezan.</p>
+            )
+          }
+        </div>
+        <div>
+          <h3 class="flex items-center gap-2 text-sm font-semibold text-ink-900">
+            <span class="h-2.5 w-2.5 rounded-full bg-ink-400" aria-hidden="true"></span>
+            Bez web stranice ({offline.length})
+          </h3>
+          <ul class="mt-4 space-y-2">
+            {
+              offline.map((c) => (
+                <li>
+                  <a href={url(`/klubovi/${c.slug}/`)} class="flex items-center gap-3 rounded-xl p-2 hover:bg-white">
+                    <ClubCrest club={c} size={80} class="w-10 !rounded-lg !bg-white" />
+                    <span class="min-w-0 truncate text-sm text-ink-800">{c.shortName}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

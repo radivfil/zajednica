@@ -1,0 +1,86 @@
+---
+/**
+ * Početna stranica — redoslijed sekcija prema briefu:
+ * Hero → traka grbova → pretraživač → klubovi online → vijesti → događanja
+ * → javni pozivi i dokumenti → za roditelje → o zajednici.
+ */
+import { getEntries } from '@/lib/content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/Hero.astro';
+import CrestStrip from '@/components/CrestStrip.astro';
+import SectionHeading from '@/components/SectionHeading.astro';
+import ClubFilter from '@/components/ClubFilter.astro';
+import ClubsOnline from '@/components/ClubsOnline.astro';
+import NewsList from '@/components/NewsList.astro';
+import EventList from '@/components/EventList.astro';
+import CallList from '@/components/CallList.astro';
+import DocList from '@/components/DocList.astro';
+import ParentsGuide from '@/components/ParentsGuide.astro';
+import AboutBlock from '@/components/AboutBlock.astro';
+import { getClubs } from '@/lib/clubs';
+import { getAllNews } from '@/lib/news';
+import { getUpcomingEvents, eventJsonLd } from '@/lib/events';
+import { url } from '@/lib/url';
+
+const clubs = await getClubs();
+const clubMap = new Map(clubs.map((c) => [c.slug, c]));
+const news = (await getAllNews()).slice(0, 6);
+const events = (await getUpcomingEvents()).slice(0, 5);
+const calls = await getEntries('calls');
+const docs = (await getEntries('documents')).sort((a, b) => (b.data.year ?? 0) - (a.data.year ?? 0)).slice(0, 4);
+---
+
+<BaseLayout
+  title="Sport u Dugom Selu: klubovi, treninzi i upisi"
+  description="Sport Dugo Selo na jednom mjestu: svi sportski klubovi, raspored treninga, upis djece u klub, vijesti, događanja i javni pozivi Zajednice športskih udruga Grada Dugog Sela."
+  jsonLd={events.map((e) => eventJsonLd(e, clubMap, Astro.site))}
+>
+  <Hero clubs={clubs} />
+  <CrestStrip clubs={clubs} />
+
+  <section aria-labelledby="klubovi-title" class="section">
+    <div class="container-x">
+      <SectionHeading eyebrow="Pretraživač klubova" title="Pronađite svoj klub" id="klubovi-title" lead="Pretražite po nazivu ili sportu i otvorite stranicu kluba s terminima treninga i kontaktom.">
+        <a slot="action" href={url('/klubovi/')} class="btn btn-outline">Svi klubovi</a>
+      </SectionHeading>
+      <ClubFilter clubs={clubs} />
+    </div>
+  </section>
+
+  <ClubsOnline clubs={clubs} />
+
+  <section aria-labelledby="vijesti-title" class="section">
+    <div class="container-x">
+      <SectionHeading eyebrow="Vijesti" title="Najnovije iz klubova" id="vijesti-title">
+        <a slot="action" href={url('/vijesti/')} class="btn btn-outline">Sve vijesti</a>
+      </SectionHeading>
+      <NewsList items={news} clubMap={clubMap} id="home" />
+    </div>
+  </section>
+
+  <section aria-labelledby="dogadanja-title" class="section border-t border-line">
+    <div class="container-x grid gap-12 lg:grid-cols-2 lg:gap-16">
+      <div>
+        <SectionHeading eyebrow="Raspored" title="Nadolazeća događanja" id="dogadanja-title" />
+        <EventList events={events} clubMap={clubMap} />
+        <a href={url('/dogadanja/')} class="mt-6 inline-flex min-h-11 items-center font-semibold text-info hover:underline">Sva događanja →</a>
+      </div>
+      <div id="pozivi">
+        <SectionHeading eyebrow="Transparentnost" title="Javni pozivi i dokumenti" />
+        <CallList calls={calls} limit={3} />
+        <h3 class="mt-10 mb-4 font-display text-lg font-semibold">Dokumenti</h3>
+        <DocList docs={docs} />
+        <a href={url('/javni-pozivi/')} class="mt-6 inline-flex min-h-11 items-center font-semibold text-info hover:underline">Svi pozivi i dokumenti →</a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="roditelji-title" class="section bg-accent-soft/60">
+    <div class="container-x">
+      <SectionHeading eyebrow="Za roditelje" title="Kako upisati dijete u klub?" id="roditelji-title" lead="Četiri koraka do prvog treninga." />
+      <ParentsGuide />
+    </div>
+  </section>
+
+  <AboutBlock />
+</BaseLayout>

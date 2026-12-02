@@ -1,0 +1,50 @@
+---
+/** Mreža vijesti s filterom po klubu (filtriranje na klijentu, bez JS-a sve vidljivo). */
+import NewsCard from './NewsCard.astro';
+import type { NewsItem } from '@/lib/news';
+import type { Club } from '@/lib/clubs';
+import { url } from '@/lib/url';
+
+interface Props { items: NewsItem[]; clubMap: Map<string, Club>; filter?: boolean; emptyText?: string; id?: string }
+const { items, clubMap, filter = true, emptyText = 'Još nema objavljenih vijesti.' } = Astro.props;
+const clubsWithNews = [...new Set(items.map((i) => i.clubSlug).filter(Boolean))]
+  .map((s) => clubMap.get(s!))
+  .filter((c): c is Club => !!c)
+  .sort((a, b) => a.shortName.localeCompare(b.shortName, 'hr'));
+const uid = `news-club-${Astro.props.id ?? 'filter'}`;
+---
+{
+  items.length === 0 ? (
+    <div class="empty">
+      <svg class="h-8 w-8 text-ink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h10M7 12h10M7 16h6" stroke-linecap="round" /></svg>
+      <p class="font-semibold text-ink-900">{emptyText}</p>
+      <p class="max-w-md text-sm">Vijesti klubova pojavljuju se ovdje automatski čim klub poveže svoju web stranicu ili tajnik objavi vijest kroz uređivač.</p>
+      <a href={url('/o-zajednici/#kontakt')} class="mt-2 text-sm font-semibold text-info underline underline-offset-2">Pošaljite nam vijest</a>
+    </div>
+  ) : (
+    <div data-news-filter>
+      {filter && clubsWithNews.length > 1 && (
+        <div class="mb-6 flex items-center gap-3">
+          <label for={uid} class="text-sm font-medium text-ink-800">Klub</label>
+          <select id={uid} data-select class="h-11 rounded-full border border-line bg-white px-4 pr-8 text-sm focus:border-ink-900 focus:outline-none">
+            <option value="">Svi klubovi</option>
+            {clubsWithNews.map((c) => <option value={c.slug}>{c.shortName}</option>)}
+          </select>
+        </div>
+      )}
+      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        {items.map((item) => <NewsCard item={item} club={item.clubSlug ? clubMap.get(item.clubSlug) : undefined} />)}
+      </ul>
+    </div>
+  )
+}
+<script>
+  document.querySelectorAll<HTMLElement>('[data-news-filter]').forEach((root) => {
+    const sel = root.querySelector<HTMLSelectElement>('[data-select]');
+    sel?.addEventListener('change', () => {
+      root.querySelectorAll<HTMLElement>('[data-news]').forEach((el) => {
+        el.hidden = !!sel.value && el.dataset.club !== sel.value;
+      });
+    });
+  });
+</script>

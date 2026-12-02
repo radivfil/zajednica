@@ -1,0 +1,32 @@
+---
+/** Kratki vodič za roditelje: kako upisati dijete u klub. */
+import { url } from '@/lib/url';
+interface Props { full?: boolean; headingLevel?: 'h3' | 'h2' }
+const { full = false, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const steps = [
+  { t: 'Odaberite sport', d: 'Pregledajte klubove po kategoriji: momčadski, borilački ili individualni sportovi. Razgovarajte s djetetom o tome što ga zanima.' },
+  { t: 'Provjerite termine', d: 'Na stranici svakog kluba nalazi se raspored treninga po dobnim skupinama, s danom, satom i dvoranom.' },
+  { t: 'Javite se klubu', d: 'Gumbom „Upiši dijete” pošaljite upit klubu. Većina klubova nudi probni trening prije upisa.' },
+  { t: 'Liječnički pregled', d: 'Za bavljenje sportom potreban je liječnički pregled. Klub će vas uputiti gdje i kada ga obaviti.' },
+];
+---
+<ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  {
+    steps.map((s, i) => (
+      <li class="card reveal relative p-6">
+        <span class="font-display text-4xl font-extrabold text-accent-ink" aria-hidden="true">0{i + 1}</span>
+        <H class="mt-2 font-display text-lg font-semibold">{s.t}</H>
+        <p class="mt-2 text-sm leading-relaxed text-muted">{s.d}</p>
+      </li>
+    ))
+  }
+</ol>
+{
+  !full && (
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <a href={url('/klubovi/')} class="btn btn-dark">Pregledaj klubove i treninge</a>
+      <a href={url('/za-roditelje/')} class="btn btn-outline">Cijeli vodič za roditelje</a>
+    </div>
+  )
+}

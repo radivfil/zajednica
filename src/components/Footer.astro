@@ -1,0 +1,81 @@
+---
+/** Podnožje: kontakt, OIB, poveznice, diskretni potpis studija. */
+import Logo from './Logo.astro';
+import site from '@/data/site.json';
+import { url } from '@/lib/url';
+
+const year = new Date().getFullYear();
+const cols = [
+  {
+    title: 'Portal',
+    links: [
+      { href: '/klubovi/', label: 'Klubovi' },
+      { href: '/vijesti/', label: 'Vijesti' },
+      { href: '/dogadanja/', label: 'Događanja' },
+      { href: '/za-roditelje/', label: 'Za roditelje' },
+    ],
+  },
+  {
+    title: 'Zajednica',
+    links: [
+      { href: '/o-zajednici/', label: 'O zajednici' },
+      { href: '/javni-pozivi/', label: 'Javni pozivi' },
+      { href: '/javni-pozivi/#dokumenti', label: 'Dokumenti' },
+      { href: '/klubovi/#klubovi-online', label: 'Klubovi online' },
+    ],
+  },
+];
+---
+
+<footer class="on-dark bg-ink-950 text-ink-300">
+  <div class="container-x grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+    <div>
+      <a href={url('/')} class="inline-flex items-center gap-3 rounded-lg text-white">
+        <Logo class="h-10 w-10" />
+        <span class="font-display text-lg font-bold">ZŠUGDS</span>
+      </a>
+      <p class="mt-4 max-w-xs text-sm leading-relaxed">{site.name}: krovna organizacija sportskih klubova u Dugom Selu.</p>
+    </div>
+
+    {
+      cols.map((c) => (
+        <nav aria-label={c.title}>
+          <h2 class="font-sans text-xs font-semibold tracking-[0.14em] text-white uppercase">{c.title}</h2>
+          <ul class="mt-4 space-y-1">
+            {c.links.map((l) => (
+              <li>
+                <a href={url(l.href)} class="inline-flex min-h-10 items-center text-sm hover:text-white">
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+
+    <div>
+      <h2 class="font-sans text-xs font-semibold tracking-[0.14em] text-white uppercase">Kontakt</h2>
+      <address class="mt-4 space-y-2 text-sm leading-relaxed not-italic">
+        <p>{site.address.street}<br />{site.address.postalCode} {site.address.city}</p>
+        {site.email && <p><a class="hover:text-white" href={`mailto:${site.email}`}>{site.email}</a></p>}
+        {site.phone && <p><a class="hover:text-white" href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></p>}
+        {site.oib && <p>OIB: {site.oib}</p>}
+      </address>
+      <a href={site.links.city} class="mt-4 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-white hover:text-accent" rel="noopener">
+        Grad Dugo Selo
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="border-t border-white/10">
+    <div class="container-x flex flex-col gap-2 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {site.name}</p>
+      <p class="text-ink-400">
+        Izrada:{' '}
+        {site.studio.url ? <a href={site.studio.url} class="hover:text-white" rel="noopener">{site.studio.name}</a> : <span>{site.studio.name}</span>}
+      </p>
+    </div>
+  </div>
+</footer>

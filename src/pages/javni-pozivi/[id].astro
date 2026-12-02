@@ -1,0 +1,36 @@
+---
+import { render } from 'astro:content';
+import { getEntries } from '@/lib/content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { fmtDate } from '@/lib/format';
+import { url } from '@/lib/url';
+
+export async function getStaticPaths() {
+  return (await getEntries('calls')).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const open = !entry.data.deadline || entry.data.deadline.getTime() + 86_400_000 > Date.now();
+---
+<BaseLayout title={entry.data.title} description={(entry.data.summary ?? `Javni poziv: ${entry.data.title}`).slice(0, 160)}>
+  <article class="container-x max-w-3xl py-12 sm:py-16">
+    <a href={url('/javni-pozivi/')} class="inline-flex min-h-11 items-center text-sm font-semibold text-info hover:underline">← Svi pozivi</a>
+    <p class="mt-6"><span class:list={['badge', open ? 'badge-web' : 'badge-soon']}>{open ? 'Otvoren' : 'Zatvoren'}</span></p>
+    <h1 class="mt-4 font-display text-[clamp(1.75rem,1.3rem+2vw,2.75rem)] leading-tight font-extrabold">{entry.data.title}</h1>
+    <dl class="mt-6 grid gap-4 sm:grid-cols-2">
+      <div class="card p-4"><dt class="text-sm text-muted">Objavljeno</dt><dd class="font-semibold">{fmtDate(entry.data.published)}</dd></div>
+      {entry.data.deadline && <div class="card p-4"><dt class="text-sm text-muted">Rok za prijavu</dt><dd class="font-semibold">{fmtDate(entry.data.deadline)}</dd></div>}
+    </dl>
+    <div class="prose-club mt-8"><Content /></div>
+    {
+      entry.data.attachments.length > 0 && (
+        <section class="mt-10" aria-labelledby="prilozi-h">
+          <h2 id="prilozi-h" class="font-display text-xl font-bold">Prilozi</h2>
+          <ul class="mt-4 space-y-2">
+            {entry.data.attachments.map((a) => <li><a href={url(a.file)} download class="card card-hover flex min-h-14 items-center gap-3 p-4 font-medium">↓ {a.title}</a></li>)}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>

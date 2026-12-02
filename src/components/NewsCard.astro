@@ -1,0 +1,53 @@
+---
+/**
+ * Kartica vijesti. Vanjske vijesti (feed) prikazuju samo naslov, sažetak,
+ * sliku i poveznicu na izvor — tekst se ne kopira.
+ */
+import type { NewsItem } from '@/lib/news';
+import type { Club } from '@/lib/clubs';
+import ClubCrest from './ClubCrest.astro';
+import { fmtDate } from '@/lib/format';
+import { url } from '@/lib/url';
+
+interface Props { item: NewsItem; club?: Club }
+const { item, club } = Astro.props;
+const external = item.source === 'feed';
+const iso = item.date.toISOString();
+---
+<li class="list-none" data-news data-club={item.clubSlug ?? 'zajednica'}>
+  <article class="card card-hover group relative flex h-full flex-col overflow-hidden">
+    <div class="relative aspect-[16/9] overflow-hidden bg-mist">
+      {
+        item.image ? (
+          <img src={item.image.startsWith('/') ? url(item.image) : item.image} alt={item.imageAlt ?? ''} width="640" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        ) : club ? (
+          <div class="grid h-full place-items-center bg-gradient-to-br from-mist to-line/60">
+            <ClubCrest club={club} size={160} class="w-24 !bg-white" />
+          </div>
+        ) : (
+          <div class="grid h-full place-items-center bg-ink-900 text-ink-300" aria-hidden="true">
+            <span class="font-display text-2xl font-bold text-white/80">ZŠUGDS</span>
+          </div>
+        )
+      }
+    </div>
+    <div class="flex flex-1 flex-col p-5">
+      <div class="flex items-center gap-2 text-xs text-muted">
+        {club && <ClubCrest club={club} size={48} class="w-6 !rounded-md" />}
+        <span class="font-semibold text-ink-800">{club?.shortName ?? 'ZŠUGDS'}</span>
+        <span aria-hidden="true">·</span>
+        <time datetime={iso}>{fmtDate(item.date)}</time>
+      </div>
+      <h3 class="mt-3 font-display text-lg leading-snug font-semibold text-ink-900">
+        <a href={item.url} class="after:absolute after:inset-0" {...(external ? { rel: 'noopener', target: '_blank' } : {})}>
+          {item.title}
+          {external && <span class="sr-only"> (otvara se na web stranici kluba)</span>}
+        </a>
+      </h3>
+      {item.summary && <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">{item.summary}</p>}
+      <p class="mt-auto pt-4 text-sm font-semibold text-info" aria-hidden="true">
+        {external ? 'Pročitaj na webu kluba ↗' : 'Pročitaj više →'}
+      </p>
+    </div>
+  </article>
+</li>

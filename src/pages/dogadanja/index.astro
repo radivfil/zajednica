@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import EventList from '@/components/EventList.astro';
+import { getClubMap } from '@/lib/clubs';
+import { eventJsonLd, getUpcomingEvents } from '@/lib/events';
+
+const clubMap = await getClubMap();
+const events = await getUpcomingEvents();
+---
+<BaseLayout title="Sportska događanja i utakmice u Dugom Selu" description="Raspored nadolazećih utakmica, natjecanja i sportskih događanja klubova iz Dugog Sela." jsonLd={events.map((e) => eventJsonLd(e, clubMap, Astro.site))}>
+  <PageHero eyebrow="Raspored" title="Događanja i utakmice" lead="Nadolazeće utakmice, turniri i sportske priredbe u Dugom Selu." />
+  <section class="section !pt-10" aria-label="Popis događanja">
+    <div class="container-x max-w-4xl"><EventList events={events} clubMap={clubMap} /></div>
+  </section>
+</BaseLayout>
